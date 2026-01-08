@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>待办事项管理工具</title>
+    <link rel="stylesheet" href="src/css/styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- 头部导航 -->
+        <header class="app-header">
+            <div class="logo-container">
+                <i class="fas fa-tasks logo-icon"></i>
+                <h1 class="app-title">待办事项管理</h1>
+            </div>
+            <div class="header-actions">
+                <button id="export-btn" class="action-btn" title="导出数据">
+                    <i class="fas fa-file-export"></i>
+                </button>
+                <button id="import-btn" class="action-btn" title="导入数据">
+                    <i class="fas fa-file-import"></i>
+                </button>
+                <input type="file" id="import-file" accept=".json,.xlsx" style="display: none;">
+                <button id="theme-toggle" class="action-btn" title="切换主题">
+                    <i class="fas fa-moon"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- 主要内容区 -->
+        <main class="main-content">
+            <!-- 统计面板 -->
+            <div class="stats-panel">
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fas fa-list"></i></div>
+                    <div class="stat-content">
+                        <div class="stat-number" id="total-tasks">0</div>
+                        <div class="stat-label">总任务</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon" style="background-color: #ff9800;"><i class="fas fa-hourglass-half"></i></div>
+                    <div class="stat-content">
+                        <div class="stat-number" id="pending-tasks">0</div>
+                        <div class="stat-label">待处理</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon" style="background-color: #2196f3;"><i class="fas fa-spinner"></i></div>
+                    <div class="stat-content">
+                        <div class="stat-number" id="in-progress-tasks">0</div>
+                        <div class="stat-label">进行中</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon" style="background-color: #4caf50;"><i class="fas fa-check-circle"></i></div>
+                    <div class="stat-content">
+                        <div class="stat-number" id="completed-tasks">0</div>
+                        <div class="stat-label">已完成</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 添加任务区域 -->
+            <div class="add-task-section">
+                <button id="add-task-btn" class="primary-btn">
+                    <i class="fas fa-plus"></i> 添加新任务
+                </button>
+            </div>
+
+            <!-- 筛选和视图切换 -->
+            <div class="filter-view-section">
+                <div class="filter-container">
+                    <select id="status-filter" class="filter-select">
+                        <option value="all">全部状态</option>
+                        <option value="pending">未开始</option>
+                        <option value="in-progress">进行中</option>
+                        <option value="completed">已完成</option>
+                        <option value="overdue">已超期</option>
+                        <option value="cancelled">已取消</option>
+                        <option value="paused">暂停中</option>
+                    </select>
+                    <select id="priority-filter" class="filter-select">
+                        <option value="all">全部优先级</option>
+                        <option value="important-urgent">重要且紧急</option>
+                        <option value="important-not-urgent">重要但不紧急</option>
+                        <option value="urgent-not-important">紧急但不重要</option>
+                        <option value="not-important-not-urgent">不重要且不紧急</option>
+                    </select>
+                    <div class="tag-filter">
+                        <input type="text" id="tag-input" placeholder="搜索标签..." class="tag-input">
+                    </div>
+                </div>
+                <div class="view-toggle">
+                    <button id="list-view-btn" class="view-btn active"><i class="fas fa-list"></i></button>
+                    <button id="card-view-btn" class="view-btn"><i class="fas fa-th-large"></i></button>
+                </div>
+            </div>
+
+            <!-- 任务列表区域 -->
+            <div class="tasks-container">
+                <ul id="tasks-list" class="tasks-list">
+                    <!-- 任务项会通过JavaScript动态生成 -->
+                    <li class="empty-state">
+                        <i class="fas fa-check-circle empty-icon"></i>
+                        <p class="empty-text">暂无任务，请添加新任务</p>
+                    </li>
+                </ul>
+            </div>
+        </main>
+    </div>
+
+    <!-- 添加/编辑任务模态框 -->
+    <div id="task-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modal-title">添加新任务</h2>
+                <button id="close-modal" class="close-btn">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="task-form">
+                    <div class="form-group">
+                        <label for="task-title">任务标题 *</label>
+                        <input type="text" id="task-title" class="form-input" placeholder="输入任务标题" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="task-description">任务描述</label>
+                        <textarea id="task-description" class="form-textarea" placeholder="输入任务描述" rows="3"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="task-due-date">截止日期</label>
+                        <input type="date" id="task-due-date" class="form-input">
+                    </div>
+                    <div class="form-group">
+                        <label for="task-status">任务状态</label>
+                        <select id="task-status" class="form-select">
+                            <option value="pending">未开始</option>
+                            <option value="in-progress">进行中</option>
+                            <option value="completed">已完成</option>
+                            <option value="overdue">已超期</option>
+                            <option value="cancelled">已取消</option>
+                            <option value="paused">暂停中</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="task-priority">任务优先级</label>
+                        <select id="task-priority" class="form-select">
+                            <option value="important-urgent">重要且紧急</option>
+                            <option value="important-not-urgent">重要但不紧急</option>
+                            <option value="urgent-not-important">紧急但不重要</option>
+                            <option value="not-important-not-urgent">不重要且不紧急</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="task-tags">标签（用逗号分隔）</label>
+                        <input type="text" id="task-tags" class="form-input" placeholder="例如：工作,学习,个人">
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" id="delete-task-btn" class="danger-btn" style="display: none;">删除任务</button>
+                        <button type="submit" class="primary-btn">保存任务</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- 导入成功提示 -->
+    <div id="notification" class="notification">
+        <div class="notification-content">
+            <i class="fas fa-check-circle success-icon"></i>
+            <span id="notification-message">操作成功!</span>
+        </div>
+    </div>
+
+    <script src="src/js/taskManager.js"></script>
+    <script src="src/js/app.js"></script>
+</body>
+</html>
